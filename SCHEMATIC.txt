@@ -1,0 +1,210 @@
+================================================================================
+INJECTOR PULSER — WIRING SCHEMATIC
+TBI injectors (e.g. 1994 K1500) — ultrasonic cleaning with Arduino pulse
+================================================================================
+
+RECOMMENDED: MOSFET build (Schematic 3 or 4). One N-channel logic-level MOSFET
+per injector. Schematic 3: Pin 9 → 220R → one gate. Schematic 4: Pin 9 → one 220R
+→ branches to both MOSFET gates; Pin 10 not used.
+
+ALL SCHEMATICS: Arduino drives the LOW side (ground side) of the injector.
+12V is always on one injector pin; the other pin goes to relay or MOSFET.
+Common GND: Arduino GND and 12V supply GND must be connected together.
+
+================================================================================
+SCHEMATIC 1 — ONE INJECTOR, RELAY (e.g. kit 12V relay)
+================================================================================
+
+                    +12V SUPPLY (1-2A)
+                         |
+                    +----+----+
+                    |         |
+                    |    D1   |  Flyback diode (1N4007 or similar)
+                    |  -|>|-  |  Cathode (bar) to +12V, Anode to relay/Arduino
+                    |         |
+                    +----+----+
+                         |
+         +12V -----------+-----------+
+                         |           |
+                         |      INJECTOR 1
+                         |      (solenoid)
+                         |    +-------+
+                         +----| 1    2 |----+  Pin 2 to relay COM
+                         |    +-------+    |
+                         |                 |
+                         |            RELAY 1
+                         |         (12V coil, 10A+ contacts)
+                         |    +------------+
+                         |    |  COIL      |
+                         |    |  +  -      |
+                         +----|----+  +----+---- Arduino PIN 9
+                              |    |  |    |
+                         +12V-+    |  |    +--- (when PIN 9 HIGH, coil pulls
+                              |    |  |         COM to NO, current flows)
+                              |    +--+
+                              |  COM  NO
+                              |   |    |
+                              |   +----+---- GND (common)
+                              |        |
+                              +--------+-------- GND (common)
+                                       |
+                                    ARDUINO GND
+                                    (tie to 12V supply GND)
+
+  D1: Flyback diode across relay coil. Cathode to coil + side, anode to coil -
+      side (Arduino pin 9 side). Protects Arduino from coil kickback.
+
+  If your relay has 5V coil: connect coil + to Arduino 5V instead of +12V.
+
+================================================================================
+SCHEMATIC 2 — TWO INJECTORS, TWO RELAYS (both injectors pulse together)
+================================================================================
+
+                    +12V SUPPLY (1-2A, 2A for two injectors)
+                         |
+         +---------------+---------------+
+         |               |               |
+         |               |               |
+    INJECTOR 1       INJECTOR 2      D1, D2 = Flyback diodes
+    +-------+        +-------+       (one per relay coil or per injector)
+    | 1   2 |        | 1   2 |
+    +---+---+        +---+---+
+        |   |            |   |
+    +12V-+   |        +12V-+   |
+        |   +----+        |   +----+
+        |        |        |        |
+        |   RELAY 1       |   RELAY 2
+        |   COM  NO      |   COM  NO
+        |    |    |      |    |    |
+        |    +----+------+----+----+-------- GND
+        |         |           |
+        |    PIN 9 +           + PIN 10
+        |         |           |
+        +---------+-----------+---------+
+                  |                     |
+              ARDUINO MEGA          COIL +
+              GND (pin 9, 10        (to +12V or +5V
+               drive coils)          per relay)
+                  |                     |
+                  +---------------------+---- GND (common with 12V supply)
+
+  Relay 1 coil: + to 12V (or 5V), - to Arduino PIN 9. Diode across coil.
+  Relay 2 coil: + to 12V (or 5V), - to Arduino PIN 10. Diode across coil.
+  In sketch: NUM_INJECTORS = 2.
+
+================================================================================
+SCHEMATIC 3 — ONE INJECTOR, N-CHANNEL MOSFET (logic-level)
+================================================================================
+
+  HOW THE INJECTOR GROUNDS:
+  The injector does NOT tie to ground directly. Current path when MOSFET is ON:
+    +12V → injector pin 1 → injector coil → injector pin 2 → MOSFET DRAIN
+    → MOSFET SOURCE → GND
+  So the MOSFET is the switch between injector pin 2 and ground. When the
+  MOSFET is OFF, injector pin 2 is not connected to ground (no current).
+
+  TWO NODES — wire exactly like this:
+
+  NODE A — the +12V node (do NOT connect this node to ground):
+    • +12V supply positive
+    • Injector PIN 1 (one side of the coil)
+    • Diode CATHODE (bar/stripe end)
+    Tie these three together. Nothing on this node goes to ground.
+
+  NODE B — the drain node:
+    • Injector PIN 2 (other side of the coil)
+    • MOSFET DRAIN (D)
+    • Diode ANODE (no bar)
+    Tie these three together. This node reaches ground only through the
+    MOSFET when it is ON (via source to GND).
+
+  So: diode is in parallel with the coil only. Cathode and pin 1 share +12V.
+  Anode and pin 2 share the drain. Current flows 12V → coil → drain → source
+  → GND when MOSFET is on. The diode is reverse biased then; it only
+  conducts during coil kickback when the MOSFET turns off.
+
+  ASCII (only MOSFET source and Arduino GND go to GND; +12V node does not):
+
+    NODE A (+12V) ———————————————————————————————————
+         |     \     \                    (no connection to GND from here)
+    +12V supply   diode cathode      injector PIN 1
+         |     \     \                    |
+         |      \     \_______________ coil
+         |       \                      |
+         |        \_____________________|_____ injector PIN 2
+         |                                    |
+         |                              NODE B (drain)
+         |                                    |
+         |                              MOSFET: D (drain) — here
+         |                                     G (gate) ---[220R]--- Arduino 9
+         |                                     S (source) — only this goes to GND
+         |                                    |
+         |                                    +—————— GND (12V supply negative)
+         |                                    |
+         |                              Arduino GND (tie to same GND)
+
+  Gate resistor 220–470 ohm between Arduino PIN 9 and MOSFET gate.
+  Diode: cathode on NODE A (+12V), anode on NODE B (drain). Across the coil only.
+
+  OPTIONAL — Potentiometers (pulse width and cycle period):
+  Pot 1 (pulse width):  outer legs to Arduino 5V and GND, wiper to Arduino A0.
+  Pot 2 (cycle period): outer legs to Arduino 5V and GND, wiper to Arduino A1.
+  Use 10k linear pots. Pots are powered from the Arduino 5V pin (fine when
+  Arduino is powered by USB wall wart). Ranges: A0 → 1–8 ms, A1 → 25–100 ms.
+  Wire colors (optional): GND — Green; A0 — Orange/White; A1 — Green/White.
+
+================================================================================
+SCHEMATIC 4 — TWO INJECTORS, TWO MOSFETS
+================================================================================
+
+  Same as Schematic 3, but duplicate the injector + MOSFET + diode for a
+  second channel: Injector 2 pin 1 to +12V, pin 2 to MOSFET2 drain, MOSFET2
+  source to GND. One flyback diode per injector (cathode to +12V, anode to
+  that MOSFET drain). In sketch: NUM_INJECTORS = 2.
+
+  Both MOSFETs driven from PIN 9 only (one pin for both injectors):
+    PIN 9  → one 220R resistor → other side of resistor branches to
+             MOSFET1 gate and MOSFET2 gate (single resistor limits pin current).
+    PIN 10 — not used for injectors (can leave unconnected).
+
+  Optional pots: A0 (pulse width), A1 (cycle period) — each pot: Arduino 5V,
+  GND, wiper to A0/A1. Pots supplied by Arduino (e.g. when powered by wall wart).
+
+  When checking schematic 4 image, verify per project rules:
+    • All parts shown: +12V, GND, Arduino, Injector 1 & 2, Diode 1 & 2,
+      MOSFET1 & 2, one 220R, Pot 1 & 2. Every pin connected.
+    • Pin 9 → one 220R → other end to MOSFET1 Gate and MOSFET2 Gate only.
+      No wire from that gate node to any pot wiper or A0/A1.
+    • Pots: each has 5V and GND on outer legs, wiper to A0 or A1 only.
+      No pot wiper or pot leg connected to Pin 9 or to the gate resistor.
+    • Diodes: CATHODE (bar) to +12V, ANODE to drain. No 12V on Arduino or pots.
+
+================================================================================
+VERIFICATION (no magic smoke)
+================================================================================
+
+  • 12V goes ONLY to injector pin 1 and diode CATHODE — never to Arduino/pots.
+  • Diode: CATHODE (bar) to +12V, ANODE to drain. Reversed = short when MOSFET on.
+  • MOSFET (TO-220, flat toward you, pins down): Left=Gate, Middle=Drain, Right=Source.
+  • Common GND: Arduino GND and 12V supply negative must be connected.
+  • Build in stages: Arduino+pots first, then add MOSFET (test gate with meter/LED), then 12V+injector.
+  See README "VERIFY AND SAFE BUILD" for full checklist and staged test.
+
+================================================================================
+POWER SUMMARY
+================================================================================
+
+  Arduino:  Powered by USB (PC or phone charger). Do not feed 12V into Arduino.
+  12V supply:  For injectors (and relay coils if 12V coils). 1-2 A capable.
+  GND:  Arduino GND and 12V supply negative (GND) must be connected so the
+        Arduino output can complete the relay/MOSFET circuit to ground.
+
+================================================================================
+INJECTOR CONNECTOR (TBI typical)
+================================================================================
+
+  Two pins; polarity does not matter for a solenoid — one pin to +12V,
+  the other to relay COM or MOSFET drain. If you have a pigtail, use
+  the same orientation as on the throttle body for consistency.
+
+================================================================================

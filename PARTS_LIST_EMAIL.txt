@@ -1,0 +1,64 @@
+================================================================================
+TBI INJECTOR PULSER — PARTS LIST (MOSFET BUILD)
+(1994 K1500 / GM TBI ultrasonic cleaning — Arduino pulse)
+================================================================================
+
+ALREADY HAVE (ELEGOO Mega 2560 R3 Ultimate Starter Kit)
+--------------------------------------------------------------------------------
+• Arduino Mega 2560 board
+• USB cable
+• Breadboard
+• Jumper wires (65 pcs)
+• Resistors 220R, 330R (use as gate resistors for MOSFETs)
+• Female-to-male DuPont wires
+
+BUY / ADD (one injector with MOSFET)
+--------------------------------------------------------------------------------
+• 12V power supply, 1–2 A (for injectors; Arduino stays on USB)
+• N-channel logic-level MOSFET, 30V+, 5A+ (e.g. IRLZ44N, FQP30N06L) — 1
+• 1N4007 flyback diode (1) — cathode to +12V, anode to MOSFET drain
+• Gate resistor 220–470 ohm (1) — kit has 220R, 330R
+
+BUY / ADD (two injectors with MOSFETs)
+--------------------------------------------------------------------------------
+• 12V power supply, 1–2 A (2A for two injectors)
+• N-channel logic-level MOSFET, 30V+, 5A+ (e.g. IRLZ44N, FQP30N06L) — 2
+• 1N4007 flyback diode — 2 (one per injector)
+• Gate resistor 220–470 ohm — 1 (one resistor from Pin 9; other end branches to both MOSFET gates; kit has 220R, 330R)
+
+OPTIONAL
+--------------------------------------------------------------------------------
+• 2× potentiometers, 10k linear (pulse width on A0, cycle period on A1)
+• Injector connector pigtails (for easy clip to TBI injectors)
+
+QUANTITY SUMMARY (to buy) — MOSFET build
+--------------------------------------------------------------------------------
+One injector:
+  12V supply 1–2A .............. 1
+  1N4007 diode ................. 1
+  MOSFET (IRLZ44N or similar) .. 1
+  (Gate resistor: use 220R or 330R from kit)
+
+Two injectors:
+  12V supply 1–2A .............. 1
+  1N4007 diode ................. 2
+  MOSFET (IRLZ44N or similar) .. 2
+  (Gate resistor: one 220R from Pin 9 to both MOSFET gates)
+
+WHERE TO GET
+--------------------------------------------------------------------------------
+• 12V supply: electronics store, Amazon, old 12V wall adapter (check amps)
+• 1N4007: Digi-Key, Mouser, Amazon (often sold in packs of 10–25)
+• MOSFET: Digi-Key, Mouser, Amazon (search IRLZ44N or FQP30N06L — logic-level,
+  30V+ drain-source, 5A+ continuous. IRL540N also works.)
+
+RELAY ALTERNATIVE (if you prefer relay instead of MOSFET)
+--------------------------------------------------------------------------------
+• Kit 12V relay can drive one injector; add second relay for two injectors.
+• Same 12V supply and 1N4007 diodes (one per injector or across each relay coil).
+• See README and SCHEMATIC.txt for relay wiring.
+
+================================================================================
+Project: Double Diamond Flatbed / Injector_Cleaner_Pulser
+Sketch: injector_pulser.ino   Wiring: SCHEMATIC.txt (use Schematic 3 or 4)
+================================================================================
